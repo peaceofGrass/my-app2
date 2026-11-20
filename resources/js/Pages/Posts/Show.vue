@@ -126,7 +126,7 @@ const destroy = () => {
                             <div v-if="isAuthor" class="flex gap-2">
                                 <Link
                                     :href="route('posts.edit', post.id)"
-                                    class="group inline-flex items-center gap-1.5 rounded-full border border-orange-200 bg-orange-50 px-4 py-1.5 text-sm font-medium text-orange-700 transition duration-150 ease-in-out hover:border-orange-300 hover:bg-orange-100 hover:shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 active:scale-[0.98] motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 dark:border-orange-800 dark:bg-orange-900/30 dark:text-orange-300 dark:hover:border-orange-700 dark:hover:bg-orange-900/50 dark:focus-visible:ring-offset-stone-800"
+                                    class="btn-meadow-soft group inline-flex items-center gap-1.5 px-4 py-1.5 text-sm focus:outline-none"
                                 >
                                     <svg
                                         class="h-4 w-4 transition-transform duration-200 motion-safe:group-hover:-rotate-12"

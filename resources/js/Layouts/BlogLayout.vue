@@ -6,7 +6,7 @@ import { Link } from '@inertiajs/vue3';
 </script>
 
 <template>
-    <div class="min-h-screen bg-stone-50 dark:bg-stone-900">
+    <div class="meadow-bg min-h-screen">
         <nav class="bg-white dark:bg-stone-800">
             <div
                 class="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8"
@@ -15,9 +15,7 @@ import { Link } from '@inertiajs/vue3';
                     :href="route('posts.index')"
                     class="flex shrink-0 items-center gap-3"
                 >
-                    <ApplicationLogo
-                        class="block h-9 w-auto fill-current text-green-600 dark:text-green-400"
-                    />
+                    <ApplicationLogo class="block h-12 w-auto" />
                     <span
                         class="hidden text-lg font-semibold text-stone-800 sm:inline dark:text-stone-200"
                     >

@@ -129,3 +129,170 @@ mark.rt-bg-pink {
 mark.rt-bg-purple {
     @apply bg-purple-200 dark:bg-purple-400/30;
 }
+
+/*
+ * Page background: a pale lawn with faint grass tufts, wildflowers, small trees and
+ * mailboxes (tiles generated as resources/images/meadow-{light,dark}.svg).
+ */
+.meadow-bg {
+    background-color: #edf5e4;
+    background-image: url('../images/meadow-light.svg');
+    background-size: 480px 480px;
+}
+@media (prefers-color-scheme: dark) {
+    .meadow-bg {
+        background-color: #1a2119;
+        background-image: url('../images/meadow-dark.svg');
+    }
+}
+
+/*
+ * Meadow buttons: white with a soft mailbox-red outline (the red of the mailboxes in the
+ * meadow background); on hover the fill takes the outline color. `.btn-meadow` is the
+ * primary action, `.btn-meadow-soft` a lighter secondary.
+ */
+.btn-meadow,
+.btn-meadow-soft {
+    --btn-line: #c45d55;
+    --btn-text: #b04c45;
+    --btn-hover-text: #ffffff;
+    border: 1.5px solid var(--btn-line);
+    border-radius: 9999px;
+    background-color: #ffffff;
+    color: var(--btn-text);
+    font-weight: 600;
+    transition:
+        background-color 150ms ease-out,
+        color 150ms ease-out,
+        translate 100ms ease-out;
+}
+.btn-meadow-soft {
+    --btn-line: #eab1a9;
+    --btn-text: #b04c45;
+    --btn-hover-text: #8a3a34;
+}
+.btn-meadow:hover:not(:disabled),
+.btn-meadow-soft:hover:not(:disabled) {
+    background-color: var(--btn-line);
+    color: var(--btn-hover-text);
+}
+.btn-meadow:focus-visible,
+.btn-meadow-soft:focus-visible {
+    outline: 2px solid rgb(196 93 85 / 0.4);
+    outline-offset: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .btn-meadow:active:not(:disabled),
+    .btn-meadow-soft:active:not(:disabled) {
+        translate: 0 1px;
+    }
+}
+@media (prefers-color-scheme: dark) {
+    .btn-meadow,
+    .btn-meadow-soft {
+        --btn-line: #e0796f;
+        --btn-text: #f2a69c;
+        --btn-hover-text: #2a1513;
+        background-color: #292524;
+    }
+    .btn-meadow-soft {
+        --btn-line: #8a4a44;
+        --btn-text: #f2a69c;
+        --btn-hover-text: #fde8e4;
+    }
+}
+
+/*
+ * Pagination: a white card of page numbers. The current page is bold mailbox red on a
+ * pale coral tint with a rounded red bar beneath; hovering a page grows a coral bar.
+ */
+.meadow-pager {
+    position: relative;
+    border: 1px solid #dcebd0;
+    border-radius: 0.875rem;
+    background-color: rgb(255 255 255 / 0.92);
+    box-shadow: 0 6px 18px -10px rgb(63 107 57 / 0.35);
+}
+.meadow-page,
+.meadow-page-current {
+    position: relative;
+    z-index: 1;
+}
+.meadow-page::after,
+.meadow-page-current::after {
+    content: '';
+    position: absolute;
+    right: 0.375rem;
+    bottom: 0;
+    left: 0.375rem;
+    height: 3px;
+    border-radius: 9999px;
+    background-color: transparent;
+    transform: scaleX(0.3);
+    transition:
+        transform 200ms ease-out,
+        background-color 150ms ease-out;
+}
+.meadow-page {
+    color: #44403c;
+    font-weight: 600;
+    transition: color 150ms ease-out;
+}
+.meadow-page:hover {
+    color: #c2453b;
+}
+.meadow-page:hover::after {
+    background-color: #eda69d;
+    transform: scaleX(1);
+}
+.meadow-page-arrow {
+    color: #c2453b;
+}
+.meadow-page-arrow:hover {
+    color: #a8352d;
+}
+.meadow-page-arrow::after {
+    display: none;
+}
+.meadow-page:focus-visible {
+    border-radius: 4px;
+    outline: 2px solid rgb(196 93 85 / 0.4);
+    outline-offset: 1px;
+}
+.meadow-page-current {
+    border-radius: 0.5rem;
+    background-color: #fdecea;
+    color: #c2453b;
+    font-weight: 800;
+}
+.meadow-page-current::after {
+    background-color: #c2453b;
+    transform: scaleX(1);
+}
+@media (prefers-color-scheme: dark) {
+    .meadow-pager {
+        border-color: #34472f;
+        background-color: rgb(28 25 23 / 0.85);
+        box-shadow: 0 6px 18px -10px rgb(0 0 0 / 0.6);
+    }
+    .meadow-page {
+        color: #e7e5e4;
+    }
+    .meadow-page:hover {
+        color: #f5a197;
+    }
+    .meadow-page:hover::after {
+        background-color: #9b4d46;
+    }
+    .meadow-page-arrow,
+    .meadow-page-arrow:hover {
+        color: #f2a69c;
+    }
+    .meadow-page-current {
+        background-color: rgb(224 121 111 / 0.16);
+        color: #f5a197;
+    }
+    .meadow-page-current::after {
+        background-color: #e0796f;
+    }
+}

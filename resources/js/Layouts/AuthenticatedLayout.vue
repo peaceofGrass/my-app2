@@ -10,7 +10,7 @@ const showingNavigationDropdown = ref(false);
 
 <template>
     <div>
-        <div class="min-h-screen bg-stone-50 dark:bg-stone-900">
+        <div class="meadow-bg min-h-screen">
             <nav class="bg-white dark:bg-stone-800">
                 <!-- Primary Navigation Menu -->
                 <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -20,7 +20,7 @@ const showingNavigationDropdown = ref(false);
                             <div class="flex shrink-0 items-center">
                                 <Link :href="route('posts.index')">
                                     <ApplicationLogo
-                                        class="block h-9 w-auto fill-current text-green-600 dark:text-green-400"
+                                        class="block h-12 w-auto"
                                     />
                                 </Link>
                             </div>

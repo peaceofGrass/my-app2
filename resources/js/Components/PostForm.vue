@@ -134,7 +134,7 @@ const submit = () => {
             </Link>
             <button
                 type="submit"
-                class="group inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 px-6 py-2.5 text-sm font-semibold text-white shadow-md shadow-orange-500/30 transition duration-150 ease-in-out hover:from-orange-600 hover:to-amber-500 hover:shadow-lg hover:shadow-orange-500/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 active:scale-[0.98] disabled:cursor-wait disabled:opacity-70 motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 dark:shadow-orange-900/40 dark:focus-visible:ring-offset-stone-800"
+                class="btn-meadow group inline-flex items-center gap-2 px-6 py-2.5 text-sm focus:outline-none disabled:cursor-wait disabled:opacity-70"
                 :disabled="form.processing"
             >
                 <svg

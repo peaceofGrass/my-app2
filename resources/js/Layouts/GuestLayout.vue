@@ -5,13 +5,11 @@ import { Link } from '@inertiajs/vue3';
 
 <template>
     <div
-        class="flex min-h-screen flex-col items-center bg-stone-100 pt-6 sm:justify-center sm:pt-0 dark:bg-stone-900"
+        class="meadow-bg flex min-h-screen flex-col items-center pt-6 sm:justify-center sm:pt-0"
     >
         <div>
             <Link :href="route('posts.index')">
-                <ApplicationLogo
-                    class="h-20 w-20 fill-current text-green-600 dark:text-green-400"
-                />
+                <ApplicationLogo class="h-20 w-auto" />
             </Link>
         </div>
 

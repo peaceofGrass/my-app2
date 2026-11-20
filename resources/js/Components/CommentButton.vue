@@ -40,16 +40,27 @@ const icons = {
     ],
 };
 
+// Focus ring for the plain variants; the submit variant (.btn-meadow) draws its own outline.
+const ring =
+    'focus-visible:ring-2 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-stone-800';
+
 const variantClass = computed(() => {
     switch (props.variant) {
         case 'submit':
-            return 'gap-1.5 bg-gradient-to-r from-orange-500 to-amber-500 px-4 py-1.5 text-sm font-semibold text-white shadow-sm shadow-orange-500/30 hover:from-orange-600 hover:to-amber-500 hover:shadow-md hover:shadow-orange-500/40 focus-visible:ring-orange-500 motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 dark:shadow-orange-900/40';
+            return 'btn-meadow gap-1.5 px-4 py-1.5 text-sm';
         case 'cancel':
-            return 'gap-1.5 px-4 py-1.5 text-sm font-medium text-stone-600 hover:bg-stone-200/70 hover:text-stone-900 focus-visible:ring-stone-400 dark:text-stone-400 dark:hover:bg-stone-700 dark:hover:text-stone-100';
+            return (
+                ring +
+                ' gap-1.5 px-4 py-1.5 text-sm font-medium text-stone-600 hover:bg-stone-200/70 hover:text-stone-900 focus-visible:ring-stone-400 dark:text-stone-400 dark:hover:bg-stone-700 dark:hover:text-stone-100'
+            );
         case 'danger':
-            return 'gap-1 px-2.5 py-1 text-xs font-medium text-red-600 hover:bg-red-50 hover:text-red-700 focus-visible:ring-red-500 dark:text-red-400 dark:hover:bg-red-900/30 dark:hover:text-red-300';
+            return (
+                ring +
+                ' gap-1 px-2.5 py-1 text-xs font-medium text-red-600 hover:bg-red-50 hover:text-red-700 focus-visible:ring-red-500 dark:text-red-400 dark:hover:bg-red-900/30 dark:hover:text-red-300'
+            );
         default:
             return [
+                ring,
                 'gap-1 px-2.5 py-1 text-xs font-medium focus-visible:ring-orange-500',
                 props.active
                     ? 'bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300'
@@ -63,7 +74,7 @@ const variantClass = computed(() => {
     <button
         :type="type"
         :disabled="processing"
-        class="group inline-flex items-center rounded-full transition duration-150 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 active:scale-[0.98] disabled:cursor-wait disabled:opacity-70 dark:focus-visible:ring-offset-stone-800"
+        class="group inline-flex items-center rounded-full transition duration-150 ease-in-out focus:outline-none active:scale-[0.98] disabled:cursor-wait disabled:opacity-70"
         :class="variantClass"
     >
         <svg

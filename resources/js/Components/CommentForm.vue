@@ -55,7 +55,7 @@ const submit = () => {
             maxlength="5000"
             :placeholder="parentId ? '답글을 입력하세요' : '댓글을 입력하세요'"
             :aria-label="parentId ? '답글 내용' : '댓글 내용'"
-            class="block w-full rounded-md border-stone-300 shadow-sm focus:border-orange-500 focus:ring-orange-500 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-300 dark:focus:border-orange-600 dark:focus:ring-orange-600"
+            class="block w-full rounded-md border-stone-300 shadow-sm focus:border-red-700 focus:ring-1 focus:ring-red-700 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-300 dark:focus:border-red-500 dark:focus:ring-red-500"
             required
         />
         <InputError :message="form.errors.content" />

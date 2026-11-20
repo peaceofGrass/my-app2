@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>파일 권한과 사용자</title>
+<style>
+:root {
+    --bg: #fafaf9;
+    --surface: #ffffff;
+    --surface-2: #f5f5f4;
+    --border: #e7e5e4;
+    --text: #1c1917;
+    --muted: #57534e;
+    --faint: #78716c;
+    --accent: #ea580c;
+    --accent-soft: #fff7ed;
+    --ok: #15803d;
+    --ok-soft: #f0fdf4;
+    --ok-border: #bbf7d0;
+    --warn: #b45309;
+    --warn-soft: #fffbeb;
+    --warn-border: #fde68a;
+    --bad: #b91c1c;
+    --bad-soft: #fef2f2;
+    --bad-border: #fecaca;
+    --code-bg: #f5f5f4;
+    --host: #2563eb;
+    --ns: #7c3aed;
+    --ctr: #15803d;
+}
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+        --bg: #1c1917;
+        --surface: #292524;
+        --surface-2: #231f1d;
+        --border: #44403c;
+        --text: #f5f5f4;
+        --muted: #d6d3d1;
+        --faint: #a8a29e;
+        --accent: #fb923c;
+        --accent-soft: #3b2415;
+        --ok: #4ade80;
+        --ok-soft: #14291c;
+        --ok-border: #166534;
+        --warn: #fbbf24;
+        --warn-soft: #2e2512;
+        --warn-border: #854d0e;
+        --bad: #f87171;
+        --bad-soft: #301818;
+        --bad-border: #7f1d1d;
+        --code-bg: #1c1917;
+        --host: #60a5fa;
+        --ns: #a78bfa;
+        --ctr: #4ade80;
+    }
+}
+:root[data-theme="dark"] {
+    --bg: #1c1917;
+    --surface: #292524;
+    --surface-2: #231f1d;
+    --border: #44403c;
+    --text: #f5f5f4;
+    --muted: #d6d3d1;
+    --faint: #a8a29e;
+    --accent: #fb923c;
+    --accent-soft: #3b2415;
+    --ok: #4ade80;
+    --ok-soft: #14291c;
+    --ok-border: #166534;
+    --warn: #fbbf24;
+    --warn-soft: #2e2512;
+    --warn-border: #854d0e;
+    --bad: #f87171;
+    --bad-soft: #301818;
+    --bad-border: #7f1d1d;
+    --code-bg: #1c1917;
+    --host: #60a5fa;
+    --ns: #a78bfa;
+    --ctr: #4ade80;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+    font-size: 16px;
+    line-height: 1.7;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+}
+main { max-width: 920px; margin: 0 auto; padding: 48px 16px 80px; }
+header.page { margin-bottom: 40px; }
+.eyebrow { color: var(--accent); font-weight: 700; font-size: 14px; letter-spacing: .02em; margin: 0 0 8px; }
+h1 { font-size: clamp(26px, 5vw, 34px); line-height: 1.3; margin: 0 0 12px; }
+.lead { color: var(--muted); margin: 0; font-size: 17px; }
+h2 {
+    font-size: 21px; margin: 56px 0 16px; padding-top: 8px;
+    display: flex; align-items: baseline; gap: 10px;
+}
+h2 .num { color: var(--accent); font-variant-numeric: tabular-nums; font-size: 15px; }
+h3 { font-size: 17px; margin: 28px 0 10px; }
+p { margin: 0 0 14px; }
+.muted { color: var(--muted); }
+code, pre { font-family: "D2Coding", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .9em; }
+:not(pre) > code { background: var(--code-bg); border: 1px solid var(--border); border-radius: 5px; padding: 1px 5px; }
+pre {
+    background: var(--code-bg); border: 1px solid var(--border); border-radius: 10px;
+    padding: 14px 16px; overflow-x: auto; line-height: 1.6; margin: 0 0 16px;
+}
+pre .c { color: var(--faint); }
+
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 20px; }
+.summary { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.summary .card h3 { margin: 0 0 6px; font-size: 16px; }
+.summary .card p { margin: 0; color: var(--muted); font-size: 15px; }
+.summary .icon { font-size: 22px; line-height: 1; margin-bottom: 10px; display: block; }
+
+/* ID mapping diagram */
+.map { display: grid; gap: 10px; }
+.map-head, .map-row {
+    display: grid; grid-template-columns: 1fr 28px 1fr 28px 1fr; align-items: stretch; gap: 6px;
+}
+.map-head div { font-size: 13px; font-weight: 700; text-align: center; padding-bottom: 2px; }
+.map-head .h-ctr { color: var(--ctr); }
+.map-head .h-ns { color: var(--ns); }
+.map-head .h-host { color: var(--host); }
+.cell {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px 12px; text-align: center; font-size: 14px;
+}
+.cell b { display: block; font-size: 15px; font-variant-numeric: tabular-nums; }
+.cell span { color: var(--faint); font-size: 13px; }
+.cell.ctr { border-top: 3px solid var(--ctr); }
+.cell.ns { border-top: 3px solid var(--ns); }
+.cell.host { border-top: 3px solid var(--host); }
+.arrow { display: flex; align-items: center; justify-content: center; color: var(--faint); font-size: 18px; }
+.map-row.key .cell { background: var(--ok-soft); border-color: var(--ok-border); }
+.map-row.key .cell.ctr, .map-row.key .cell.ns, .map-row.key .cell.host { border-top-width: 3px; }
+.map-row.root .cell { background: var(--warn-soft); border-color: var(--warn-border); }
+.map-note { font-size: 14px; color: var(--muted); margin-top: 12px; }
+@media (max-width: 560px) {
+    .map-head { display: none; }
+    .map-row { grid-template-columns: 1fr; gap: 4px; }
+    .arrow { transform: rotate(90deg); height: 18px; }
+    .cell::before { display: block; font-size: 12px; font-weight: 700; margin-bottom: 2px; }
+    .cell.ctr::before { content: "컨테이너"; color: var(--ctr); }
+    .cell.ns::before { content: "rootless 네임스페이스"; color: var(--ns); }
+    .cell.host::before { content: "호스트 (WSL)"; color: var(--host); }
+    .map-row + .map-row { margin-top: 10px; }
+}
+
+/* Tables */
+.table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+table { width: 100%; border-collapse: collapse; font-size: 15px; }
+th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { background: var(--surface-2); font-size: 13px; color: var(--muted); font-weight: 700; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.nowrap { white-space: nowrap; }
+
+.badge { display: inline-block; font-size: 12px; font-weight: 700; border-radius: 999px; padding: 2px 9px; white-space: nowrap; border: 1px solid; }
+.badge.ok { color: var(--ok); background: var(--ok-soft); border-color: var(--ok-border); }
+.badge.warn { color: var(--warn); background: var(--warn-soft); border-color: var(--warn-border); }
+.badge.bad { color: var(--bad); background: var(--bad-soft); border-color: var(--bad-border); }
+
+/* Before / after */
+.compare { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.compare .card h3 { margin-top: 0; display: flex; gap: 8px; align-items: center; }
+.compare ul { margin: 0; padding-left: 18px; }
+.compare li { margin-bottom: 6px; }
+.compare .before { border-color: var(--bad-border); }
+.compare .after { border-color: var(--ok-border); }
+
+.callout { border-radius: 12px; padding: 14px 16px; border: 1px solid; margin: 16px 0; }
+.callout.warn { background: var(--warn-soft); border-color: var(--warn-border); }
+.callout.ok { background: var(--ok-soft); border-color: var(--ok-border); }
+.callout strong:first-child { display: block; margin-bottom: 4px; }
+.callout p:last-child { margin-bottom: 0; }
+
+ol.steps { padding-left: 20px; margin: 0; }
+ol.steps li { margin-bottom: 8px; }
+
+footer { margin-top: 64px; color: var(--faint); font-size: 13px; border-top: 1px solid var(--border); padding-top: 16px; }
+</style>
+</head>
+<body>
+<main>
+    <header class="page">
+        <p class="eyebrow">my-app2 · Laravel Sail on rootless Podman (WSL2)</p>
+        <h1>파일 권한과 사용자 관계</h1>
+        <p class="lead">컨테이너 안의 사용자가 호스트에서는 누구로 보이는지, 어떤 명령이 어떤 소유자로 파일을 만드는지 정리했습니다. 2026-11-08 기준 설정입니다.</p>
+    </header>
+
+    <section aria-labelledby="s-summary">
+        <h2 id="s-summary"><span class="num">01</span>한눈에 보기</h2>
+        <div class="summary">
+            <div class="card">
+                <span class="icon" aria-hidden="true">🤝</span>
+                <h3>sail = park</h3>
+                <p>컨테이너의 <code>sail</code>(uid 1000)과 호스트의 <code>park</code>(uid 1000)은 같은 사용자로 취급됩니다.</p>
+            </div>
+            <div class="card">
+                <span class="icon" aria-hidden="true">✍️</span>
+                <h3>양쪽에서 수정 가능</h3>
+                <p>에디터·Claude Code로 만든 파일도, <code>sail artisan</code>·<code>sail npm</code>이 만든 파일도 모두 <code>park</code> 소유입니다.</p>
+            </div>
+            <div class="card">
+                <span class="icon" aria-hidden="true">⚠️</span>
+                <h3>컨테이너 root만 주의</h3>
+                <p>컨테이너 root로 만든 파일은 호스트에서 <code>100000</code> 소유가 되어 양쪽 모두 수정할 수 없습니다.</p>
+            </div>
+        </div>
+    </section>
+
+    <section aria-labelledby="s-map">
+        <h2 id="s-map"><span class="num">02</span>사용자 ID 매핑</h2>
+        <p>rootless Podman은 사용자 ID를 두 번 변환합니다. 컨테이너 ID가 rootless 네임스페이스 ID로 바뀌고, 그 ID가 다시 호스트 ID로 바뀝니다. 네임스페이스의 0번은 <code>park</code> 자신이고, 1번부터는 <code>park</code>에게 할당된 보조 ID(<code>/etc/subuid</code>의 <code>park:100000:65536</code>)입니다.</p>
+
+        <div class="map" role="table" aria-label="사용자 ID 매핑">
+            <div class="map-head" role="row">
+                <div class="h-ctr" role="columnheader">컨테이너</div>
+                <div aria-hidden="true"></div>
+                <div class="h-ns" role="columnheader">rootless 네임스페이스</div>
+                <div aria-hidden="true"></div>
+                <div class="h-host" role="columnheader">호스트 (WSL)</div>
+            </div>
+            <div class="map-row root" role="row">
+                <div class="cell ctr" role="cell"><b>0</b><span>root</span></div>
+                <div class="arrow" aria-hidden="true">→</div>
+                <div class="cell ns" role="cell"><b>1</b><span>보조 ID 시작</span></div>
+                <div class="arrow" aria-hidden="true">→</div>
+                <div class="cell host" role="cell"><b>100000</b><span>이름 없는 uid</span></div>
+            </div>
+            <div class="map-row" role="row">
+                <div class="cell ctr" role="cell"><b>1 – 999</b><span>시스템 계정</span></div>
+                <div class="arrow" aria-hidden="true">→</div>
+                <div class="cell ns" role="cell"><b>2 – 1000</b><span>보조 ID</span></div>
+                <div class="arrow" aria-hidden="true">→</div>
+                <div class="cell host" role="cell"><b>100001 – 100999</b><span>이름 없는 uid</span></div>
+            </div>
+            <div class="map-row key" role="row">
+                <div class="cell ctr" role="cell"><b>1000</b><span>sail</span></div>
+                <div class="arrow" aria-hidden="true">→</div>
+                <div class="cell ns" role="cell"><b>0</b><span>호스트 사용자 자신</span></div>
+                <div class="arrow" aria-hidden="true">→</div>
+                <div class="cell host" role="cell"><b>1000</b><span>park</span></div>
+            </div>
+            <div class="map-row" role="row">
+                <div class="cell ctr" role="cell"><b>1001 – 65535</b><span>그 밖의 ID</span></div>
+                <div class="arrow" aria-hidden="true">→</div>
+                <div class="cell ns" role="cell"><b>1001 – 65535</b><span>보조 ID</span></div>
+                <div class="arrow" aria-hidden="true">→</div>
+                <div class="cell host" role="cell"><b>101000 – 165534</b><span>이름 없는 uid</span></div>
+            </div>
+        </div>
+        <p class="map-note">그룹 ID(gid)도 똑같이 매핑됩니다. 컨테이너의 <code>sail</code> 그룹(gid 1000)은 호스트의 <code>park</code> 그룹입니다. 이 매핑은 앱 컨테이너(<code>laravel.test</code>)에만 적용되고, MariaDB와 Redis는 Podman 기본 매핑을 그대로 씁니다. 두 서비스의 데이터는 프로젝트 폴더가 아닌 Podman 볼륨에 저장되므로 영향이 없습니다.</p>
+    </section>
+
+    <section aria-labelledby="s-change">
+        <h2 id="s-change"><span class="num">03</span>무엇이 바뀌었나</h2>
+        <div class="compare">
+            <div class="card before">
+                <h3><span class="badge bad">이전</span>Podman 기본 매핑</h3>
+                <ul>
+                    <li>컨테이너 <b>root</b> → 호스트 <code>park</code></li>
+                    <li>컨테이너 <b>sail</b> → 호스트 <code>100999</code></li>
+                    <li><code>sail artisan make:*</code>로 만든 파일은 호스트에서 수정할 수 없었습니다. 예: <code>PostTest.php</code></li>
+                    <li>호스트에서 만든 파일은 <code>sail npm run lint</code>, <code>sail npm install</code>이 저장하지 못했습니다(EACCES).</li>
+                    <li>프로젝트 안 <code>100999</code> 소유 파일: 1,897개</li>
+                </ul>
+            </div>
+            <div class="card after">
+                <h3><span class="badge ok">현재</span>직접 지정한 uid/gid 매핑</h3>
+                <ul>
+                    <li>컨테이너 <b>sail</b> → 호스트 <code>park</code></li>
+                    <li>컨테이너 <b>root</b> → 호스트 <code>100000</code></li>
+                    <li>모든 프로젝트 파일이 <code>park</code> 소유입니다(<code>podman unshare chown</code>으로 정리).</li>
+                    <li>pint, ESLint, npm install, 빌드, 테스트가 우회 없이 동작합니다.</li>
+                    <li><code>park</code>가 아닌 소유자의 파일: 0개</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <section aria-labelledby="s-commands">
+        <h2 id="s-commands"><span class="num">04</span>명령별 실행 사용자</h2>
+        <p>Sail 스크립트(<code>vendor/laravel/sail/bin/sail</code>)는 대부분의 명령에 <code>exec -u sail</code>을 붙여 줍니다. 직접 사용자를 고르는 명령만 조심하면 됩니다.</p>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr><th>명령</th><th>컨테이너 사용자</th><th>만든 파일의 호스트 소유자</th><th>판정</th></tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><code>sail artisan</code>, <code>sail composer</code>, <code>sail php</code>, <code>sail tinker</code></td>
+                        <td class="nowrap">sail</td><td class="nowrap">park</td>
+                        <td><span class="badge ok">안전</span></td>
+                    </tr>
+                    <tr>
+                        <td><code>sail npm</code>, <code>sail npx</code>, <code>sail test</code>, <code>sail pest</code>, <code>sail bin pint</code></td>
+                        <td class="nowrap">sail</td><td class="nowrap">park</td>
+                        <td><span class="badge ok">안전</span></td>
+                    </tr>
+                    <tr>
+                        <td><code>sail shell</code> / <code>sail bash</code></td>
+                        <td class="nowrap">sail</td><td class="nowrap">park</td>
+                        <td><span class="badge ok">안전</span></td>
+                    </tr>
+                    <tr>
+                        <td><code>sail exec -u sail laravel.test …</code></td>
+                        <td class="nowrap">sail</td><td class="nowrap">park</td>
+                        <td><span class="badge ok">안전</span></td>
+                    </tr>
+                    <tr>
+                        <td><code>sail exec laravel.test …</code> (<code>-u</code> 없음)</td>
+                        <td class="nowrap">root</td><td class="nowrap">100000</td>
+                        <td><span class="badge bad">주의</span></td>
+                    </tr>
+                    <tr>
+                        <td><code>sail root-shell</code> / <code>sail root-bash</code></td>
+                        <td class="nowrap">root</td><td class="nowrap">100000</td>
+                        <td><span class="badge warn">시스템 작업만</span></td>
+                    </tr>
+                    <tr>
+                        <td>앱 실행 (<code>php artisan serve</code>, supervisord)</td>
+                        <td class="nowrap">sail</td><td class="nowrap">park</td>
+                        <td><span class="badge ok">안전</span></td>
+                    </tr>
+                    <tr>
+                        <td>호스트에서 편집 (에디터, Claude Code, git)</td>
+                        <td class="nowrap">—</td><td class="nowrap">park</td>
+                        <td><span class="badge ok">안전</span></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="callout warn">
+            <strong>왜 root로 만든 파일이 문제인가</strong>
+            <p>호스트 소유자가 <code>100000</code>이 되면 <code>park</code>는 그 파일을 수정하거나 지울 수 없습니다(권한이 644일 때). 컨테이너의 <code>sail</code>도 같은 이유로 쓸 수 없습니다. <code>sail root-shell</code>은 패키지 설치 같은 시스템 작업에만 쓰고, 그 안에서 <code>/var/www/html</code>의 파일을 만들거나 고치지 마세요.</p>
+        </div>
+    </section>
+
+    <section aria-labelledby="s-dirs">
+        <h2 id="s-dirs"><span class="num">05</span>앱이 쓰기 권한을 필요로 하는 폴더</h2>
+        <p>아래 폴더는 컨테이너 안의 앱이나 도구가 직접 씁니다. 지금은 <code>sail</code>과 <code>park</code>가 같은 사용자라서, <code>park</code> 소유인 상태로 모두 정상 동작합니다.</p>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>폴더</th><th>쓰는 주체</th><th>내용</th></tr></thead>
+                <tbody>
+                    <tr><td><code>storage/</code></td><td>Laravel 앱</td><td>로그, 업로드 파일, 컴파일된 뷰, 프레임워크 캐시</td></tr>
+                    <tr><td><code>bootstrap/cache/</code></td><td>Laravel 앱</td><td>패키지·서비스 캐시</td></tr>
+                    <tr><td><code>vendor/</code></td><td><code>sail composer</code></td><td>PHP 패키지</td></tr>
+                    <tr><td><code>node_modules/</code></td><td><code>sail npm</code></td><td>JS 패키지</td></tr>
+                    <tr><td><code>public/build/</code>, <code>bootstrap/ssr/</code></td><td><code>sail npm run build</code></td><td>클라이언트·SSR 빌드 결과</td></tr>
+                    <tr><td><code>public/hot</code></td><td><code>sail npm run dev</code></td><td>Vite 개발 서버 주소</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section aria-labelledby="s-config">
+        <h2 id="s-config"><span class="num">06</span>설정 (compose.yaml)</h2>
+<pre><span class="c"># 직접 지정한 id 매핑은 pod와 함께 쓸 수 없어서 pod를 끕니다.</span>
+x-podman:
+    in_pod: false
+services:
+    laravel.test:
+        <span class="c"># 컨테이너 id : 네임스페이스 id : 개수</span>
+        x-podman.uidmaps:
+            - '0:1:1000'          <span class="c"># 0–999     → 보조 ID (root는 100000)</span>
+            - '1000:0:1'          <span class="c"># 1000(sail) → 0 = park</span>
+            - '1001:1001:64535'   <span class="c"># 나머지   → 보조 ID</span>
+        x-podman.gidmaps:         <span class="c"># 그룹도 같은 방식</span>
+            - '0:1:1000'
+            - '1000:0:1'
+            - '1001:1001:64535'</pre>
+        <p class="muted">Sail은 시작할 때 <code>usermod -u $WWWUSER sail</code>로 <code>sail</code>의 uid를 호스트 uid(1000)로 맞춥니다. 위 매핑이 바로 이 1000번을 <code>park</code>에 연결합니다. <code>x-podman*</code> 설정은 Podman 전용이라 Docker에서는 무시됩니다.</p>
+
+        <h3>왜 <code>userns_mode: keep-id</code>를 쓰지 않았나</h3>
+        <ol class="steps">
+            <li>keep-id는 컨테이너를 root가 아닌 uid 1000으로 시작합니다. 그래서 root 권한이 필요한 Sail 시작 스크립트가 실패했습니다(<code>Can't drop privilege as nonroot user</code>).</li>
+            <li><code>user: root</code>를 넣어도, Podman이 컨테이너의 <code>/etc/passwd</code>에 <code>park:1000</code> 사용자를 추가합니다. 그 결과 <code>usermod -u 1000 sail</code>이 <code>UID '1000' already exists</code>로 실패하고, <code>sail</code>이 uid 1337로 남았습니다.</li>
+            <li>매핑을 직접 지정하면 keep-id와 효과는 같으면서 passwd 항목이 추가되지 않습니다.</li>
+        </ol>
+    </section>
+
+    <section aria-labelledby="s-check">
+        <h2 id="s-check"><span class="num">07</span>확인과 복구</h2>
+        <h3>매핑 확인</h3>
+<pre>podman exec my-app2_laravel.test_1 cat /proc/self/uid_map
+<span class="c">#          0          1       1000
+#       1000          0          1
+#       1001       1001      64535</span>
+podman exec my-app2_laravel.test_1 id sail
+<span class="c"># uid=1000(sail) gid=1000(sail)</span></pre>
+
+        <h3>park 소유가 아닌 파일 찾기</h3>
+<pre>find . -path ./.git -prune -o ! -user park -print</pre>
+
+        <h3>잘못된 소유자 되돌리기</h3>
+<pre><span class="c"># 네임스페이스 안에서 0 = park 입니다.</span>
+podman unshare chown 0:0 &lt;파일&gt;
+podman unshare chown -R 0:0 &lt;폴더&gt;</pre>
+        <p class="muted">그냥 <code>chown</code>은 안 됩니다. <code>park</code>가 그 파일의 소유자가 아니기 때문입니다. <code>podman unshare</code>는 Podman 사용자 네임스페이스 안에서 명령을 실행해, 보조 ID 소유 파일도 바꿀 수 있게 해 줍니다.</p>
+
+        <div class="callout ok">
+            <strong>설정을 바꾼 뒤에는</strong>
+            <p><code>compose.yaml</code>의 매핑을 바꿨다면 <code>sail down</code> 후 <code>sail up -d</code>로 컨테이너를 다시 만들어야 적용됩니다. <code>sail down</code>은 데이터 볼륨(<code>sail-mariadb</code>, <code>sail-redis</code>)을 지우지 않습니다. <code>-v</code>를 붙이면 지워집니다.</p>
+        </div>
+    </section>
+
+    <footer>
+        이 내용의 요약은 프로젝트의 <code>CLAUDE.md</code> Environment 항목에도 있습니다.
+    </footer>
+</main>
+</body>
+</html>

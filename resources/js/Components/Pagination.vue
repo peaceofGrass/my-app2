@@ -13,19 +13,14 @@ const props = defineProps({
 // The first and last links are the previous/next arrows, rendered separately.
 const pages = computed(() => props.paginator.links.slice(1, -1));
 
-const progress = computed(
-    () =>
-        `${(props.paginator.current_page / props.paginator.last_page) * 100}%`,
-);
-
 // In the compact layout, a new page should start from the top of the list.
 const keepScrollOnWideScreens = () =>
     window.matchMedia('(min-width: 768px)').matches;
 
 const arrowClass = (url) => [
-    'flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500',
+    'group inline-flex shrink-0 items-center gap-1 px-2 py-2 text-[15px] font-semibold focus:outline-none',
     url
-        ? 'text-stone-700 hover:bg-green-50 hover:text-green-700 active:scale-95 dark:text-stone-200 dark:hover:bg-green-900/40 dark:hover:text-green-300'
+        ? 'meadow-page meadow-page-arrow'
         : 'cursor-not-allowed text-stone-300 dark:text-stone-600',
 ];
 </script>
@@ -37,7 +32,7 @@ const arrowClass = (url) => [
         aria-label="페이지 이동"
     >
         <div
-            class="flex w-full max-w-xs items-center justify-between gap-0.5 rounded-full bg-white p-1.5 shadow-sm ring-1 ring-stone-200 md:w-auto md:max-w-none dark:bg-stone-800 dark:ring-stone-700"
+            class="meadow-pager flex w-full max-w-xs items-end justify-between gap-6 p-1.5 md:w-auto md:max-w-none"
         >
             <component
                 :is="paginator.prev_page_url ? Link : 'span'"
@@ -52,7 +47,7 @@ const arrowClass = (url) => [
                 :aria-disabled="paginator.prev_page_url ? undefined : 'true'"
             >
                 <svg
-                    class="h-5 w-5"
+                    class="h-4 w-4 transition-transform motion-safe:group-hover:-translate-x-0.5"
                     viewBox="0 0 20 20"
                     fill="currentColor"
                     aria-hidden="true"
@@ -63,12 +58,13 @@ const arrowClass = (url) => [
                         clip-rule="evenodd"
                     />
                 </svg>
+                이전
             </component>
 
-            <!-- Small screens: a compact "3 / 12" with a progress bar. -->
-            <div class="flex flex-1 flex-col items-center gap-1.5 md:hidden">
+            <!-- Small screens: a compact "3 / 12". -->
+            <div class="flex flex-1 justify-center py-2 md:hidden">
                 <p
-                    class="text-sm tabular-nums text-stone-500 dark:text-stone-400"
+                    class="text-[15px] tabular-nums text-stone-500 dark:text-stone-400"
                 >
                     <span class="sr-only">
                         전체 {{ paginator.last_page }}페이지 중
@@ -76,36 +72,27 @@ const arrowClass = (url) => [
                     </span>
                     <span aria-hidden="true">
                         <span
-                            class="font-bold text-stone-900 dark:text-stone-100"
+                            class="font-bold text-green-800 dark:text-green-300"
                             >{{ paginator.current_page }}</span
                         >
                         / {{ paginator.last_page }}
                     </span>
                 </p>
-                <div
-                    class="h-1 w-20 overflow-hidden rounded-full bg-stone-200 dark:bg-stone-700"
-                    aria-hidden="true"
-                >
-                    <div
-                        class="h-full rounded-full bg-green-600 transition-all duration-300 dark:bg-green-500"
-                        :style="{ width: progress }"
-                    />
-                </div>
             </div>
 
             <!-- Wider screens: every page number. -->
-            <ul class="hidden items-center gap-0.5 md:flex">
+            <ul class="hidden items-end gap-1 md:flex">
                 <li v-for="(link, index) in pages" :key="index">
                     <span
                         v-if="link.url === null"
-                        class="flex h-10 w-10 items-center justify-center text-stone-400 dark:text-stone-500"
+                        class="px-1 py-2 text-[15px] text-stone-400 dark:text-stone-500"
                         aria-hidden="true"
                     >
                         …
                     </span>
                     <span
                         v-else-if="link.active"
-                        class="flex h-10 w-10 items-center justify-center rounded-full bg-green-700 text-sm font-bold tabular-nums text-white shadow-sm"
+                        class="meadow-page-current inline-block min-w-9 px-2 py-2 text-center text-[15px] tabular-nums"
                         aria-current="page"
                         :aria-label="`${link.label} 페이지`"
                     >
@@ -115,7 +102,7 @@ const arrowClass = (url) => [
                         v-else
                         :href="link.url"
                         preserve-scroll
-                        class="flex h-10 w-10 items-center justify-center rounded-full text-sm font-medium tabular-nums text-stone-600 transition hover:bg-green-50 hover:text-green-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 active:scale-95 dark:text-stone-300 dark:hover:bg-green-900/40 dark:hover:text-green-300"
+                        class="meadow-page inline-block min-w-9 px-2 py-2 text-center text-[15px] tabular-nums focus:outline-none"
                         :aria-label="`${link.label} 페이지`"
                     >
                         {{ link.label }}
@@ -135,8 +122,9 @@ const arrowClass = (url) => [
                 aria-label="다음 페이지"
                 :aria-disabled="paginator.next_page_url ? undefined : 'true'"
             >
+                다음
                 <svg
-                    class="h-5 w-5"
+                    class="h-4 w-4 transition-transform motion-safe:group-hover:translate-x-0.5"
                     viewBox="0 0 20 20"
                     fill="currentColor"
                     aria-hidden="true"

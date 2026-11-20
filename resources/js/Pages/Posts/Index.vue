@@ -46,7 +46,7 @@ const formatDate = (value) =>
                 <Link
                     v-if="$page.props.auth.user"
                     :href="route('posts.create')"
-                    class="group inline-flex items-center gap-2 rounded-full border border-green-200 bg-green-50 px-4 py-1.5 text-sm font-medium text-green-700 shadow-sm transition duration-150 ease-in-out hover:-translate-y-0.5 hover:border-green-300 hover:bg-green-100 hover:shadow focus:outline-none focus:ring-2 focus:ring-orange-400 focus:ring-offset-2 active:translate-y-0 dark:border-green-800 dark:bg-green-900/30 dark:text-green-300 dark:hover:border-green-700 dark:hover:bg-green-900/50 dark:focus:ring-offset-stone-800"
+                    class="btn-meadow group inline-flex items-center gap-2 px-4 py-1.5 text-sm focus:outline-none"
                 >
                     <svg
                         class="h-4 w-4 transition-transform duration-150 group-hover:-rotate-12"
@@ -222,7 +222,7 @@ const formatDate = (value) =>
                     </p>
                     <Link
                         :href="route('posts.index')"
-                        class="mt-6 inline-flex items-center gap-2 rounded-full border border-green-200 bg-green-50 px-5 py-2 text-sm font-medium text-green-700 shadow-sm transition hover:-translate-y-0.5 hover:border-green-300 hover:bg-green-100 hover:shadow focus:outline-none focus:ring-2 focus:ring-orange-400 focus:ring-offset-2 active:translate-y-0 dark:border-green-800 dark:bg-green-900/30 dark:text-green-300 dark:hover:border-green-700 dark:hover:bg-green-900/50 dark:focus:ring-offset-stone-900"
+                        class="btn-meadow-soft mt-6 inline-flex items-center gap-2 px-5 py-2 text-sm focus:outline-none"
                     >
                         전체 글 보기
                     </Link>

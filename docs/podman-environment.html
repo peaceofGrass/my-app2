@@ -1,0 +1,379 @@
+<meta charset="utf-8">
+<title>Rootless Podman 환경 안내</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: 한 줄 읽기 폭의 단일 칼럼. 각 개념은 "한 줄 요약 → 그림/표 → 이 프로젝트에서는" 순서. */
+:root {
+    --bg: #fafaf9;
+    --surface: #ffffff;
+    --sunk: #f3f1ef;
+    --line: #e4e0dc;
+    --text: #1f1b18;
+    --muted: #5d5650;
+    --accent: #c2410c;
+    --accent-soft: #fff1e6;
+    --host: #1d4ed8;
+    --host-soft: #e8efff;
+    --ns: #6d28d9;
+    --ns-soft: #f1eaff;
+    --ctr: #15803d;
+    --ctr-soft: #e6f6eb;
+    --warn: #a16207;
+    --warn-soft: #fff8e1;
+    --f-body: 'IBM Plex Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
+    --f-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+        --bg: #181513; --surface: #221e1b; --sunk: #1c1916; --line: #3a342f;
+        --text: #f2eeea; --muted: #b9b0a8; --accent: #fb923c; --accent-soft: #3a2416;
+        --host: #7aa2ff; --host-soft: #1b2440; --ns: #b69cff; --ns-soft: #2a2140;
+        --ctr: #5ad68a; --ctr-soft: #17301f; --warn: #f5c451; --warn-soft: #33290f;
+        color-scheme: dark;
+    }
+}
+:root[data-theme="dark"] {
+    --bg: #181513; --surface: #221e1b; --sunk: #1c1916; --line: #3a342f;
+    --text: #f2eeea; --muted: #b9b0a8; --accent: #fb923c; --accent-soft: #3a2416;
+    --host: #7aa2ff; --host-soft: #1b2440; --ns: #b69cff; --ns-soft: #2a2140;
+    --ctr: #5ad68a; --ctr-soft: #17301f; --warn: #f5c451; --warn-soft: #33290f;
+    color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+    background: var(--bg); color: var(--text);
+    font-family: var(--f-body); font-size: 16px; line-height: 1.75;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 48px 80px;
+}
+main { max-width: 760px; margin: 0 auto; display: grid; gap: 56px; }
+h1, h2, h3 { text-wrap: balance; line-height: 1.3; margin: 0; }
+h1 { font-size: 2rem; font-weight: 700; letter-spacing: -0.01em; }
+h2 { font-size: 1.4rem; font-weight: 700; }
+h3 { font-size: 1.05rem; font-weight: 700; }
+p { margin: 0; }
+section { display: grid; gap: 16px; }
+.lead { color: var(--muted); font-size: 1.05rem; }
+.eyebrow { font-family: var(--f-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+code, .mono { font-family: var(--f-mono); font-size: 0.88em; }
+:not(pre) > code { background: var(--sunk); border: 1px solid var(--line); border-radius: 4px; padding: 0.05em 0.35em; }
+pre { margin: 0; background: var(--sunk); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow-x: auto; font-size: 0.85rem; line-height: 1.6; }
+pre code { font-family: var(--f-mono); }
+.cmt { color: var(--muted); }
+a { color: var(--accent); }
+a:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+header { display: grid; gap: 12px; }
+.facts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.fact { font-family: var(--f-mono); font-size: 0.78rem; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 3px 10px; color: var(--muted); }
+
+/* 계층 그림 */
+.stack { display: grid; gap: 6px; }
+.layer { border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; background: var(--surface); display: grid; grid-template-columns: 9.5rem 1fr; gap: 4px 14px; align-items: baseline; }
+.layer b { font-weight: 700; }
+.layer span { color: var(--muted); font-size: 0.92rem; min-width: 0; }
+.layer.l-host { border-left: 4px solid var(--host); }
+.layer.l-ns { border-left: 4px solid var(--ns); margin-left: 16px; }
+.layer.l-ctr { border-left: 4px solid var(--ctr); margin-left: 32px; }
+@media (max-width: 520px) {
+    .layer { grid-template-columns: 1fr; }
+    .layer.l-ns { margin-left: 8px; } .layer.l-ctr { margin-left: 16px; }
+}
+
+/* 용어 */
+dl.terms { margin: 0; display: grid; gap: 0; border-top: 1px solid var(--line); }
+dl.terms > div { display: grid; grid-template-columns: 9rem 1fr; gap: 4px 16px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+dt { font-weight: 700; }
+dt small { display: block; font-weight: 400; font-family: var(--f-mono); font-size: 0.75rem; color: var(--muted); }
+dd { margin: 0; min-width: 0; }
+@media (max-width: 520px) { dl.terms > div { grid-template-columns: 1fr; } }
+
+/* 매핑 표 */
+.tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; min-width: 540px; font-size: 0.92rem; }
+th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+tr:last-child td { border-bottom: 0; }
+th { font-size: 0.75rem; letter-spacing: 0.05em; color: var(--muted); font-weight: 500; background: var(--sunk); }
+td.num { font-family: var(--f-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.c-ctr { color: var(--ctr); } .c-ns { color: var(--ns); } .c-host { color: var(--host); }
+th.c-ctr, th.c-ns, th.c-host { font-weight: 700; }
+tr.hl td { background: var(--accent-soft); }
+.arrow { color: var(--muted); padding-inline: 2px; }
+
+/* 계산기 */
+.calc { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); padding: 18px; display: grid; gap: 14px; }
+.calc-row { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
+.calc label { font-weight: 500; }
+.calc input[type=number] { font-family: var(--f-mono); font-size: 1rem; width: 8rem; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--text); }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+.seg button { font: inherit; font-size: 0.85rem; border: 0; background: transparent; color: var(--muted); padding: 5px 12px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+.presets { display: flex; flex-wrap: wrap; gap: 6px; }
+.presets button { font-family: var(--f-mono); font-size: 0.78rem; border: 1px solid var(--line); background: var(--sunk); color: var(--text); border-radius: 999px; padding: 3px 10px; cursor: pointer; }
+.presets button:hover { border-color: var(--accent); }
+.chain { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: 8px; align-items: stretch; }
+.hop { border-radius: 8px; padding: 10px 12px; display: grid; gap: 2px; min-width: 0; }
+.hop small { font-size: 0.72rem; letter-spacing: 0.04em; }
+.hop strong { font-family: var(--f-mono); font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+.hop em { font-style: normal; font-size: 0.8rem; }
+.hop.h-ctr { background: var(--ctr-soft); color: var(--ctr); }
+.hop.h-ns { background: var(--ns-soft); color: var(--ns); }
+.hop.h-host { background: var(--host-soft); color: var(--host); }
+.chain .to { align-self: center; color: var(--muted); font-family: var(--f-mono); }
+.verdict { font-size: 0.95rem; }
+@media (max-width: 560px) {
+    .chain { grid-template-columns: 1fr; }
+    .chain .to { justify-self: center; transform: rotate(90deg); }
+}
+
+/* 박스 */
+.note { border-radius: 8px; padding: 14px 16px; display: grid; gap: 6px; }
+.note.ok { background: var(--ctr-soft); }
+.note.warn { background: var(--warn-soft); }
+.note.warn b { color: var(--warn); }
+.note.ok b { color: var(--ctr); }
+ul.plain { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }
+.why { display: grid; gap: 12px; }
+.why > div { border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; background: var(--surface); display: grid; gap: 6px; }
+footer { color: var(--muted); font-size: 0.85rem; border-top: 1px solid var(--line); padding-top: 16px; }
+@media (prefers-reduced-motion: no-preference) { .hop strong { transition: color .2s; } }
+</style>
+
+<main>
+    <header>
+        <div class="eyebrow">my-app2 · 개발 환경 안내</div>
+        <h1>Rootless Podman, 한 장으로 이해하기</h1>
+        <p class="lead">이 프로젝트의 컨테이너가 어떤 사용자 권한으로 돌아가는지, 그리고 파일 소유자가 왜 <code>park</code>, <code>100000</code>, <code>100998</code>처럼 보이는지 정리했습니다. 아래 숫자는 모두 이 PC에서 직접 확인한 값입니다.</p>
+        <div class="facts">
+            <span class="fact">WSL2 · systemd</span>
+            <span class="fact">podman 5.6.0</span>
+            <span class="fact">rootless: true</span>
+            <span class="fact">crun · netavark</span>
+            <span class="fact">cgroups v2</span>
+            <span class="fact">park = uid 1000</span>
+        </div>
+    </header>
+
+    <section>
+        <div class="eyebrow">핵심 요약</div>
+        <h2>세 줄로 말하면</h2>
+        <ul class="plain">
+            <li><b>Rootless</b>: Podman은 관리자(root)가 아니라 <b>평범한 사용자 park</b>로 실행됩니다. 컨테이너가 뚫려도 park 이상의 권한은 없습니다.</li>
+            <li><b>보조 ID</b>: park는 혼자 쓸 수 있는 가짜 사용자 번호 <b>100000~165535</b>(65,536개)를 미리 배정받았습니다. 컨테이너 안의 root, mysql 같은 사용자는 이 번호로 바뀌어 저장됩니다.</li>
+            <li><b>이 프로젝트의 특별 설정</b>: Laravel 컨테이너의 <code>sail</code>(uid 1000)만은 예외로 <b>호스트의 park에 직접 연결</b>했습니다. 그래서 <code>sail</code>로 만든 파일은 WSL에서 park 소유로 보입니다.</li>
+        </ul>
+    </section>
+
+    <section>
+        <div class="eyebrow">구조</div>
+        <h2>누가 누구 안에서 돌아가나</h2>
+        <p>바깥에서 안쪽으로 겹겹이 들어가는 구조입니다. 색은 아래 표와 계산기에서도 같은 의미로 쓰입니다.</p>
+        <div class="stack">
+            <div class="layer"><b>Windows</b><span>WSL2 가상머신을 띄우는 바깥 OS</span></div>
+            <div class="layer l-host"><b class="c-host">WSL2 Linux (호스트)</b><span>사용자 <code>park</code>(uid 1000)로 로그인. <code>docker</code> 명령은 실제로 <code>/usr/bin/podman</code>을 가리키는 링크이고, <code>docker compose</code>는 <code>podman-compose</code>에 넘겨집니다.</span></div>
+            <div class="layer l-ns"><b class="c-ns">park의 사용자 네임스페이스</b><span>Podman이 park 권한으로 만드는 "작은 세상". 이 안에서만 park가 root(0)인 것처럼 보이고, 보조 ID 65,536개를 쓸 수 있습니다.</span></div>
+            <div class="layer l-ctr"><b class="c-ctr">컨테이너</b><span><code>laravel.test</code>(PHP 8.5, 사용자 <code>sail</code>), <code>mariadb</code>, <code>redis</code>. 각자 안에서는 root·sail·mysql 등이 있다고 생각합니다.</span></div>
+        </div>
+    </section>
+
+    <section>
+        <div class="eyebrow">용어</div>
+        <h2>용어 정리</h2>
+        <dl class="terms">
+            <div><dt>uid / gid<small>user id / group id</small></dt><dd>Linux는 사용자를 이름이 아니라 <b>숫자</b>로 구분합니다. 파일에는 "소유자 uid, 그룹 gid" 숫자만 저장되고, 이름(<code>park</code>, <code>sail</code>)은 각 시스템의 <code>/etc/passwd</code>가 숫자를 보고 붙이는 별명입니다. 그래서 같은 파일이 호스트에선 park, 컨테이너에선 sail로 보일 수 있습니다.</dd></div>
+            <div><dt>root<small>uid 0</small></dt><dd>모든 권한을 가진 관리자. 일반 Docker는 데몬이 진짜 root로 돌아가지만, rootless Podman에서는 컨테이너 안의 root도 호스트에선 권한 없는 번호입니다.</dd></div>
+            <div><dt>rootless</dt><dd>컨테이너 엔진을 root가 아닌 일반 사용자로 실행하는 방식. 데몬도 없습니다. 보안상 안전하지만, 대신 아래의 ID 매핑을 이해해야 파일 권한이 헷갈리지 않습니다.</dd></div>
+            <div><dt>사용자 네임스페이스<small>user namespace</small></dt><dd>Linux 커널 기능으로, "이 안에서 uid 0은 바깥의 uid 1000이다" 같은 <b>번호 변환표</b>를 가진 격리 공간입니다. 이 변환표를 <b>매핑(map)</b>이라고 합니다.</dd></div>
+            <div><dt>보조 ID<small>subordinate uid/gid</small></dt><dd>일반 사용자가 네임스페이스 안에서 쓰라고 관리자가 미리 빌려준 번호 묶음. <code>/etc/subuid</code>, <code>/etc/subgid</code>에 적혀 있습니다. 이 PC는 <code>park:100000:65536</code> = "park에게 100000부터 65,536개".</dd></div>
+            <div><dt>매핑 한 줄 읽는 법</dt><dd><code>A:B:N</code> = "안쪽 A번부터 N개를 바깥 B번부터 N개에 연결". 예: <code>1:100000:65536</code>은 안쪽 1→100000, 2→100001, … 65536→165535.</dd></div>
+        </dl>
+    </section>
+
+    <section>
+        <div class="eyebrow">1단계 매핑</div>
+        <h2>호스트 ↔ park의 네임스페이스</h2>
+        <p>Podman이 park로 실행되면 커널이 아래 변환표를 만듭니다. <code>podman unshare cat /proc/self/uid_map</code>으로 볼 수 있습니다.</p>
+        <div class="tablewrap">
+            <table>
+                <thead><tr><th class="c-ns">네임스페이스 안 uid</th><th class="c-host">호스트 uid</th><th>개수</th><th>의미</th></tr></thead>
+                <tbody>
+                    <tr><td class="num c-ns">0</td><td class="num c-host">1000 (park)</td><td class="num">1</td><td>네임스페이스의 "root"는 사실 park 본인</td></tr>
+                    <tr><td class="num c-ns">1 ~ 65536</td><td class="num c-host">100000 ~ 165535</td><td class="num">65536</td><td>park가 빌린 보조 ID</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <p>mariadb, redis 컨테이너는 이 표를 그대로 씁니다. 그래서 MariaDB 안의 <code>mysql</code>(uid 999)은 호스트에서 <b class="mono">100000 + 999 − 1 = 100998</b>이 되고, 실제로 <code>~/.local/share/containers/storage/volumes/my-app2_sail-mariadb/_data</code>의 파일 소유자가 <code>100998</code>로 나옵니다.</p>
+    </section>
+
+    <section>
+        <div class="eyebrow">2단계 매핑 · 이 프로젝트의 핵심</div>
+        <h2>laravel.test 컨테이너 전용 매핑</h2>
+        <p><code>compose.yaml</code>의 <code>x-podman.uidmaps</code>(gidmaps도 동일)는 <b>컨테이너 → park의 네임스페이스</b> 변환표입니다. 오른쪽 숫자가 호스트 번호가 아니라 <span class="c-ns">네임스페이스 번호</span>라는 점이 가장 헷갈리는 부분입니다. 그래서 두 번 변환해야 호스트 번호가 나옵니다.</p>
+<pre><code>x-podman.uidmaps:
+    - '0:1:1000'         <span class="cmt"># 컨테이너 0~999   → 네임스페이스 1~1000</span>
+    - '1000:0:1'         <span class="cmt"># 컨테이너 1000    → 네임스페이스 0 (= park)</span>
+    - '1001:1001:64535'  <span class="cmt"># 컨테이너 1001~   → 네임스페이스 1001~</span></code></pre>
+        <div class="tablewrap">
+            <table>
+                <thead><tr><th class="c-ctr">컨테이너 uid</th><th class="c-ns">네임스페이스 uid</th><th class="c-host">호스트 uid</th><th>누구인가</th></tr></thead>
+                <tbody>
+                    <tr><td class="num c-ctr">0 (root)</td><td class="num c-ns">1</td><td class="num c-host">100000</td><td>컨테이너 root. 호스트에선 권한 없는 번호</td></tr>
+                    <tr><td class="num c-ctr">1 ~ 999</td><td class="num c-ns">2 ~ 1000</td><td class="num c-host">100001 ~ 100999</td><td>시스템 계정(www-data 등)</td></tr>
+                    <tr class="hl"><td class="num c-ctr">1000 (sail)</td><td class="num c-ns">0</td><td class="num c-host">1000 (park)</td><td><b>sail = park</b>. 이 설정의 목적</td></tr>
+                    <tr><td class="num c-ctr">1001 ~ 65535</td><td class="num c-ns">1001 ~ 65535</td><td class="num c-host">101000 ~ 165534</td><td>나머지</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <p>실제 확인 결과도 같습니다. <code>podman top my-app2_laravel.test_1 user huser</code>를 보면 supervisord(컨테이너 root)는 호스트 <code>100000</code>, php 프로세스(sail)는 호스트 park로 돌고 있습니다. <code>composer.json</code>은 호스트와 컨테이너 양쪽에서 모두 소유자 <code>1000</code>입니다.</p>
+    </section>
+
+    <section>
+        <div class="eyebrow">직접 해보기</div>
+        <h2>uid 변환 계산기</h2>
+        <div class="calc">
+            <div class="calc-row">
+                <span>컨테이너</span>
+                <div class="seg" role="group" aria-label="컨테이너 선택">
+                    <button type="button" id="mode-laravel" aria-pressed="true">laravel.test</button>
+                    <button type="button" id="mode-default" aria-pressed="false">mariadb / redis</button>
+                </div>
+            </div>
+            <div class="calc-row">
+                <label for="uid-input">컨테이너 안 uid</label>
+                <input type="number" id="uid-input" min="0" max="65535" value="1000">
+                <div class="presets" id="presets"></div>
+            </div>
+            <div class="chain" aria-live="polite">
+                <div class="hop h-ctr"><small>컨테이너</small><strong id="o-ctr">1000</strong><em id="o-ctr-name">sail</em></div>
+                <div class="to">→</div>
+                <div class="hop h-ns"><small>park의 네임스페이스</small><strong id="o-ns">0</strong><em id="o-ns-rule">규칙 1000:0:1</em></div>
+                <div class="to">→</div>
+                <div class="hop h-host"><small>WSL 호스트</small><strong id="o-host">1000</strong><em id="o-host-name">park</em></div>
+            </div>
+            <p class="verdict" id="verdict"></p>
+        </div>
+    </section>
+
+    <section>
+        <div class="eyebrow">설정 이유</div>
+        <h2>compose.yaml이 이렇게 생긴 이유</h2>
+        <div class="why">
+            <div><h3>왜 매핑을 직접 지정했나</h3><p>기본 매핑이면 컨테이너의 sail(1000)이 호스트의 100999가 됩니다. 그러면 <code>sail artisan make:model</code>로 만든 파일을 VS Code(park)에서 저장할 수 없고, 반대로 park가 만든 파일은 컨테이너에서 root 소유처럼 보입니다. sail을 park에 연결하면 이 문제가 사라집니다.</p></div>
+            <div><h3>왜 <code>userns_mode: keep-id</code>를 쓰지 않나</h3><p><code>keep-id</code>도 "컨테이너 1000 = park"를 만들어 주지만, 컨테이너의 <code>/etc/passwd</code>에 uid 1000 사용자를 하나 더 추가합니다. Sail 시작 스크립트의 <code>usermod -u $WWWUSER sail</code>이 "이미 사용 중인 uid"로 실패합니다. 그래서 같은 효과를 내는 매핑을 손으로 적었습니다.</p></div>
+            <div><h3>왜 <code>in_pod: false</code>인가</h3><p>podman-compose는 기본으로 모든 서비스를 하나의 <b>pod</b>(네임스페이스를 공유하는 묶음)에 넣습니다. 그런데 pod 안의 컨테이너는 사용자 네임스페이스도 공유해야 해서, 한 컨테이너만 다른 매핑을 쓸 수 없습니다. 그래서 pod를 끄고 각 컨테이너를 따로 띄웁니다. 서비스끼리는 <code>sail</code> 네트워크로 통신합니다.</p></div>
+            <div><h3>rootless인데 80번 포트는 어떻게 쓰나</h3><p>보통 일반 사용자는 1024 미만 포트를 열 수 없습니다. 이 PC는 <code>net.ipv4.ip_unprivileged_port_start</code>가 <code>80</code>으로 낮춰져 있어서 <code>APP_PORT</code> 기본값 80을 그대로 쓸 수 있습니다.</p></div>
+        </div>
+    </section>
+
+    <section>
+        <div class="eyebrow">주의</div>
+        <h2>실수하기 쉬운 것</h2>
+        <div class="note warn">
+            <b>컨테이너 root로 파일을 만들지 마세요</b>
+            <p><code>sail exec laravel.test …</code>처럼 <code>-u sail</code> 없이 실행하면 컨테이너 root로 돌고, 만든 파일은 호스트에서 소유자 <code>100000</code>이 됩니다. park는 이 파일을 수정하거나 지울 수 없습니다. <code>sail artisan</code>, <code>sail npm</code>, <code>sail composer</code>는 sail 사용자로 실행되니 안전합니다.</p>
+        </div>
+        <div class="note warn">
+            <b>호스트에서 <code>sudo</code>로 고치지 마세요</b>
+            <p><code>100000</code> 소유 파일은 <code>sail exec -u root laravel.test chown -R sail:sail 경로</code>로 되돌리는 것이 가장 알기 쉽습니다. 컨테이너의 sail은 언제나 호스트 park이기 때문입니다. 호스트에서 하려면 <code>podman unshare chown -R 0:0 경로</code>를 씁니다. 네임스페이스 안에서는 park가 <b>0번</b>이므로 <code>1000:1000</code>이 아니라 <code>0:0</code>이어야 합니다(1000을 쓰면 호스트 <code>100999</code>가 됩니다).</p>
+        </div>
+        <div class="note ok">
+            <b>볼륨 파일의 이상한 소유자는 정상입니다</b>
+            <p>MariaDB·Redis 데이터(소유자 <code>100998</code> 등)는 컨테이너가 관리하는 파일이라 park 소유가 아니어도 됩니다. 직접 건드릴 일이 없습니다.</p>
+        </div>
+    </section>
+
+    <section>
+        <div class="eyebrow">확인 명령</div>
+        <h2>직접 확인해 보기</h2>
+<pre><code><span class="cmt"># park가 빌린 보조 ID</span>
+cat /etc/subuid /etc/subgid
+
+<span class="cmt"># 1단계 매핑 (호스트 ↔ park 네임스페이스)</span>
+podman unshare cat /proc/self/uid_map
+
+<span class="cmt"># 2단계 매핑이 적용된 laravel 컨테이너의 결과 (호스트 기준)</span>
+podman exec my-app2_laravel.test_1 cat /proc/self/uid_map
+
+<span class="cmt"># 각 프로세스가 컨테이너 안/호스트에서 누구인지</span>
+podman top my-app2_laravel.test_1 user huser pid comm
+
+<span class="cmt"># 프로젝트 안에서 park 소유가 아닌 파일 찾기</span>
+find . -path ./node_modules -prune -o -path ./vendor -prune -o ! -user park -print</code></pre>
+    </section>
+
+    <footer>
+        파일 소유자 문제를 더 자세히 다룬 문서는 같은 폴더의 <code>docs/file-ownership.html</code>에 있습니다. 이 페이지의 값은 2026-11-08 기준입니다.
+    </footer>
+</main>
+
+<script>
+(function () {
+    var mode = 'laravel';
+    var input = document.getElementById('uid-input');
+    var presetsEl = document.getElementById('presets');
+    var presets = {
+        laravel: [[0, 'root'], [33, 'www-data'], [1000, 'sail'], [1001, '기타']],
+        default: [[0, 'root'], [999, 'mysql/redis'], [1000, '1000번']]
+    };
+    var names = {
+        laravel: { 0: 'root', 33: 'www-data', 1000: 'sail' },
+        default: { 0: 'root', 999: 'mysql (mariadb)' }
+    };
+
+    function toNs(c) {
+        if (mode === 'default') return { ns: c, rule: '매핑 없음 (그대로)' };
+        if (c < 1000) return { ns: c + 1, rule: '규칙 0:1:1000' };
+        if (c === 1000) return { ns: 0, rule: '규칙 1000:0:1' };
+        return { ns: c, rule: '규칙 1001:1001:64535' };
+    }
+    function toHost(ns) {
+        if (ns === 0) return { host: 1000, name: 'park', rule: '0:1000:1' };
+        return { host: 100000 + ns - 1, name: '보조 ID', rule: '1:100000:65536' };
+    }
+
+    function render() {
+        var c = parseInt(input.value, 10);
+        if (isNaN(c) || c < 0) c = 0;
+        if (c > 65535) c = 65535;
+        var a = toNs(c), b = toHost(a.ns);
+        document.getElementById('o-ctr').textContent = c;
+        document.getElementById('o-ctr-name').textContent = names[mode][c] || ' ';
+        document.getElementById('o-ns').textContent = a.ns;
+        document.getElementById('o-ns-rule').textContent = a.rule;
+        document.getElementById('o-host').textContent = b.host;
+        document.getElementById('o-host-name').textContent = b.name + ' · ' + b.rule;
+        var v = document.getElementById('verdict');
+        v.textContent = b.host === 1000
+            ? '이 사용자가 만든 파일은 WSL에서 park 소유로 보이고, park가 자유롭게 수정할 수 있습니다.'
+            : '이 사용자가 만든 파일은 WSL에서 소유자 ' + b.host + '로 보이고, park는 권한에 따라 읽기만 되거나 수정할 수 없습니다.';
+    }
+
+    function drawPresets() {
+        presetsEl.innerHTML = '';
+        presets[mode].forEach(function (p) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.textContent = p[0] + ' ' + p[1];
+            btn.addEventListener('click', function () { input.value = p[0]; render(); });
+            presetsEl.appendChild(btn);
+        });
+    }
+
+    function setMode(m) {
+        mode = m;
+        document.getElementById('mode-laravel').setAttribute('aria-pressed', m === 'laravel');
+        document.getElementById('mode-default').setAttribute('aria-pressed', m === 'default');
+        drawPresets();
+        render();
+    }
+
+    document.getElementById('mode-laravel').addEventListener('click', function () { setMode('laravel'); });
+    document.getElementById('mode-default').addEventListener('click', function () { setMode('default'); });
+    input.addEventListener('input', render);
+    setMode('laravel');
+})();
+</script>

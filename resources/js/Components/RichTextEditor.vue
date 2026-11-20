@@ -358,7 +358,7 @@ const tools = computed(() => {
 <template>
     <div>
         <div
-            class="rounded-md border border-stone-300 bg-white shadow-sm focus-within:border-orange-500 focus-within:ring-1 focus-within:ring-orange-500 dark:border-stone-700 dark:bg-stone-900 dark:focus-within:border-orange-600 dark:focus-within:ring-orange-600"
+            class="rounded-md border border-stone-300 bg-white shadow-sm focus-within:border-red-700 focus-within:ring-1 focus-within:ring-red-700 dark:border-stone-700 dark:bg-stone-900 dark:focus-within:border-red-500 dark:focus-within:ring-red-500"
         >
             <div
                 v-if="editor"

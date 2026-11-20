@@ -45,7 +45,7 @@ const submit = () => {
             maxlength="100"
             placeholder="검색"
             aria-label="게시글 검색"
-            class="w-28 rounded-full border-stone-200 bg-stone-50 py-1.5 pl-9 pr-3 text-sm text-stone-700 transition-[width] placeholder:text-stone-400 focus:border-orange-400 focus:bg-white focus:ring-orange-400 sm:w-48 sm:focus:w-60 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200 dark:placeholder:text-stone-500 dark:focus:border-orange-600 dark:focus:bg-stone-900 dark:focus:ring-orange-600"
+            class="w-28 rounded-full border-stone-200 bg-stone-50 py-1.5 pl-9 pr-3 text-sm text-stone-700 transition-[width] placeholder:text-stone-400 focus:border-red-700 focus:bg-white focus:ring-1 focus:ring-red-700 sm:w-48 sm:focus:w-60 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200 dark:placeholder:text-stone-500 dark:focus:border-red-500 dark:focus:bg-stone-900 dark:focus:ring-red-500"
         />
     </form>
 </template>

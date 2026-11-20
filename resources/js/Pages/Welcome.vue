@@ -45,9 +45,7 @@ function handleImageError() {
                 >
                     <div class="flex lg:col-start-2 lg:justify-center">
                         <Link :href="route('posts.index')">
-                            <ApplicationLogo
-                                class="h-12 w-auto fill-current text-green-600 lg:h-16 dark:text-green-400"
-                            />
+                            <ApplicationLogo class="h-12 w-auto lg:h-16" />
                         </Link>
                     </div>
                     <nav v-if="canLogin" class="-mx-3 flex flex-1 justify-end">

@@ -79,7 +79,7 @@ const remove = (index) => {
         <div class="flex flex-wrap items-center gap-3">
             <button
                 type="button"
-                class="group inline-flex items-center gap-2 rounded-full border border-dashed border-orange-300 bg-orange-50/60 px-4 py-2 text-sm font-medium text-orange-700 transition duration-150 ease-in-out hover:border-solid hover:border-orange-400 hover:bg-orange-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-dashed disabled:hover:bg-orange-50/60 motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 dark:border-orange-800 dark:bg-orange-900/20 dark:text-orange-300 dark:hover:border-orange-600 dark:hover:bg-orange-900/40 dark:focus-visible:ring-offset-stone-800"
+                class="btn-meadow-soft group inline-flex items-center gap-2 px-4 py-2 text-sm focus:outline-none disabled:cursor-not-allowed disabled:opacity-40"
                 :disabled="total >= max"
                 @click="input.click()"
             >

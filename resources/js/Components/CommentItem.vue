@@ -123,7 +123,7 @@ const formatDate = (value) =>
                     rows="3"
                     maxlength="5000"
                     aria-label="댓글 수정"
-                    class="block w-full rounded-md border-stone-300 shadow-sm focus:border-orange-500 focus:ring-orange-500 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-300 dark:focus:border-orange-600 dark:focus:ring-orange-600"
+                    class="block w-full rounded-md border-stone-300 shadow-sm focus:border-red-700 focus:ring-1 focus:ring-red-700 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-300 dark:focus:border-red-500 dark:focus:ring-red-500"
                     required
                 />
                 <InputError :message="editForm.errors.content" />

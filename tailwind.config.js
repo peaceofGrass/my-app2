@@ -16,6 +16,22 @@ export default {
             fontFamily: {
                 sans: ['Figtree', ...defaultTheme.fontFamily.sans],
             },
+            colors: {
+                // Soft mailbox red (the mailboxes in the meadow background): buttons and focus states.
+                mailbox: {
+                    50: '#fdf3f2',
+                    100: '#fbe4e1',
+                    200: '#f6cbc6',
+                    300: '#eda69d',
+                    400: '#e0796f',
+                    500: '#c45d55',
+                    600: '#b04c45',
+                    700: '#8f3d37',
+                    800: '#74332f',
+                    900: '#5f2c29',
+                    950: '#33140f',
+                },
+            },
             keyframes: {
                 float: {
                     '0%, 100%': { transform: 'translateY(0) rotate(-2deg)' },
