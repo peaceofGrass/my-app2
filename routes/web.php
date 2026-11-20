@@ -1,8 +1,8 @@
 <?php
 
 use App\Http\Controllers\CommentController;
-use App\Http\Controllers\PostImageController;
 use App\Http\Controllers\PostController;
+use App\Http\Controllers\PostImageController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReactionController;
 use Illuminate\Foundation\Application;
@@ -33,6 +33,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/post-images', [PostImageController::class, 'store'])
         ->middleware('throttle:30,1')
         ->name('post-images.store');
+    Route::post('/post-images/import', [PostImageController::class, 'import'])
+        ->middleware('throttle:30,1')
+        ->name('post-images.import');
 
     Route::post('/posts/{post}/reaction', [ReactionController::class, 'post'])->name('posts.reaction');
     Route::post('/comments/{comment}/reaction', [ReactionController::class, 'comment'])->name('comments.reaction');

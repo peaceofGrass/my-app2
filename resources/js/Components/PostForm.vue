@@ -7,7 +7,7 @@ import InputLabel from '@/Components/InputLabel.vue';
 import RichTextEditor from '@/Components/RichTextEditor.vue';
 import TextInput from '@/Components/TextInput.vue';
 import { Link, useForm } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 
 const props = defineProps({
     // Omit to create a new post; pass an existing post (with attachments) to edit it.
@@ -33,6 +33,9 @@ const errorsFor = (field) =>
 
 const attachmentErrors = computed(() => errorsFor('attachments'));
 const removalErrors = computed(() => errorsFor('remove_attachments'));
+
+// The editor is still uploading or importing images; saving now would drop them.
+const editorBusy = ref(false);
 
 const keptCount = computed(
     () =>
@@ -70,7 +73,11 @@ const submit = () => {
 
         <div>
             <InputLabel value="본문" />
-            <RichTextEditor v-model="form.content" class="mt-1" />
+            <RichTextEditor
+                v-model="form.content"
+                v-model:busy="editorBusy"
+                class="mt-1"
+            />
             <InputError class="mt-2" :message="form.errors.content" />
         </div>
 
@@ -135,10 +142,10 @@ const submit = () => {
             <button
                 type="submit"
                 class="btn-meadow group inline-flex items-center gap-2 px-6 py-2.5 text-sm focus:outline-none disabled:cursor-wait disabled:opacity-70"
-                :disabled="form.processing"
+                :disabled="form.processing || editorBusy"
             >
                 <svg
-                    v-if="form.processing"
+                    v-if="form.processing || editorBusy"
                     class="h-4 w-4 animate-spin"
                     viewBox="0 0 24 24"
                     fill="none"
@@ -175,9 +182,11 @@ const submit = () => {
                 {{
                     form.processing
                         ? '저장 중...'
-                        : post
-                          ? '수정하기'
-                          : '작성하기'
+                        : editorBusy
+                          ? '이미지 처리 중...'
+                          : post
+                            ? '수정하기'
+                            : '작성하기'
                 }}
             </button>
         </div>

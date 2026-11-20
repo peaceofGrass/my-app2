@@ -20,6 +20,12 @@ const model = defineModel({
     required: true,
 });
 
+// True while images are still uploading or being imported, so the form can wait for them.
+const busy = defineModel('busy', {
+    type: Boolean,
+    default: false,
+});
+
 const props = defineProps({
     placeholder: {
         type: String,
@@ -56,6 +62,22 @@ const fileInput = ref(null);
 const uploading = ref(0);
 const uploadError = ref('');
 
+watch(uploading, (count) => {
+    busy.value = count > 0;
+});
+
+const postImage = async (routeName, data) => {
+    const response = await window.axios.post(route(routeName), data, {
+        headers: { Accept: 'application/json' },
+    });
+
+    if (!response.data?.url) {
+        throw new Error('Unexpected upload response');
+    }
+
+    return response.data;
+};
+
 const upload = async (file) => {
     if (!ACCEPTED_TYPES.includes(file.type)) {
         uploadError.value = `${file.name}: JPG, PNG, GIF, WEBP 이미지만 올릴 수 있습니다.`;
@@ -72,23 +94,15 @@ const upload = async (file) => {
     uploading.value++;
 
     try {
-        const response = await window.axios.post(
-            route('post-images.store'),
-            data,
-            { headers: { Accept: 'application/json' } },
-        );
-
-        if (!response.data?.url) {
-            throw new Error('Unexpected upload response');
-        }
+        const image = await postImage('post-images.store', data);
 
         editor.value
             ?.chain()
             .focus()
             .setImage({
-                src: response.data.url,
+                src: image.url,
                 alt: file.name,
-                imageId: response.data.id,
+                imageId: image.id,
             })
             .run();
     } catch (error) {
@@ -111,6 +125,121 @@ const uploadAll = (files) => {
     uploadError.value = '';
     Array.from(files).forEach(upload);
 };
+
+// Images in content pasted from other sites still point at those sites (or are inlined as
+// base64), and the server only keeps images stored here. Copy each one into the editor
+// images, then point the image at the copy; images that cannot be copied are removed.
+const importing = new Set();
+
+const updateImages = (src, attrs) => {
+    const instance = editor.value;
+
+    if (!instance || instance.isDestroyed) {
+        return;
+    }
+
+    const { state } = instance;
+    const tr = state.tr;
+    const hits = [];
+
+    state.doc.descendants((node, pos) => {
+        if (
+            node.type.name === 'image' &&
+            node.attrs.src === src &&
+            !node.attrs.imageId
+        ) {
+            hits.push({ node, pos });
+        }
+    });
+
+    // Back to front, so deleting a node does not shift the positions still to visit.
+    hits.reverse().forEach(({ node, pos }) => {
+        if (attrs) {
+            tr.setNodeMarkup(pos, undefined, { ...node.attrs, ...attrs });
+        } else {
+            tr.delete(pos, pos + node.nodeSize);
+        }
+    });
+
+    if (hits.length) {
+        instance.view.dispatch(tr);
+    }
+};
+
+const importImage = async (src) => {
+    if (src.startsWith('data:')) {
+        const blob = await (await fetch(src)).blob();
+
+        if (!ACCEPTED_TYPES.includes(blob.type) || blob.size > MAX_SIZE) {
+            throw new Error('Unsupported inline image');
+        }
+
+        const data = new FormData();
+        data.append(
+            'image',
+            new File([blob], `image.${blob.type.split('/')[1]}`, {
+                type: blob.type,
+            }),
+        );
+
+        return postImage('post-images.store', data);
+    }
+
+    return postImage('post-images.import', { url: src });
+};
+
+const importExternalImages = async () => {
+    const sources = new Set();
+
+    editor.value?.state.doc.descendants((node) => {
+        const src = node.attrs.src;
+
+        if (
+            node.type.name === 'image' &&
+            !node.attrs.imageId &&
+            src &&
+            !importing.has(src)
+        ) {
+            sources.add(src);
+        }
+    });
+
+    if (!sources.size) {
+        return;
+    }
+
+    uploadError.value = '';
+    let failed = 0;
+    const queue = [...sources];
+    queue.forEach((src) => importing.add(src));
+    uploading.value += queue.length;
+
+    // A few at a time, to stay well under the import rate limit.
+    const worker = async () => {
+        while (queue.length) {
+            const src = queue.shift();
+
+            try {
+                const image = await importImage(src);
+                updateImages(src, { src: image.url, imageId: image.id });
+            } catch {
+                failed++;
+                updateImages(src, null);
+            } finally {
+                importing.delete(src);
+                uploading.value--;
+            }
+        }
+    };
+
+    await Promise.all([worker(), worker(), worker()]);
+
+    if (failed) {
+        uploadError.value = `붙여넣은 이미지 ${failed}개를 가져오지 못해 본문에서 제외했습니다.`;
+    }
+};
+
+const afterPaste = () => setTimeout(importExternalImages);
 
 // Pasted or dropped image files are uploaded instead of being inlined as base64.
 const takeImages = (files) => {
@@ -139,7 +268,8 @@ const editor = useEditor({
                 protocols: ['http', 'https', 'mailto'],
             },
         }),
-        EditorImage,
+        // Base64 images are accepted only so a paste can turn them into uploads.
+        EditorImage.configure({ allowBase64: true }),
         FormattedText,
         PresetHighlight,
         Placeholder.configure({ placeholder: props.placeholder }),
@@ -147,11 +277,13 @@ const editor = useEditor({
     editorProps: {
         attributes: {
             'aria-label': props.label,
-            class: 'prose prose-stone min-h-full max-w-none px-4 py-3 focus:outline-none dark:prose-invert prose-a:text-orange-600 prose-img:rounded-md dark:prose-a:text-orange-400',
+            class: 'prose prose-stone min-h-full [&_img:not([data-image-id])]:opacity-50 max-w-none px-4 py-3 focus:outline-none dark:prose-invert prose-a:text-orange-600 prose-img:rounded-md dark:prose-a:text-orange-400',
         },
-        handlePaste: (view, event) => takeImages(event.clipboardData?.files),
+        handlePaste: (view, event) =>
+            takeImages(event.clipboardData?.files) || void afterPaste(),
         handleDrop: (view, event, slice, moved) =>
-            !moved && takeImages(event.dataTransfer?.files),
+            (!moved && takeImages(event.dataTransfer?.files)) ||
+            void afterPaste(),
     },
     // An empty editor still produces "<p></p>"; send an empty string so `required` catches it.
     onUpdate: ({ editor }) => {
@@ -572,7 +704,7 @@ const tools = computed(() => {
                     class="ms-auto text-xs text-stone-500 dark:text-stone-400"
                     role="status"
                 >
-                    이미지 업로드 중…
+                    이미지 업로드 중… ({{ uploading }})
                 </span>
             </div>
 
