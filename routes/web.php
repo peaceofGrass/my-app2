@@ -43,5 +43,6 @@ Route::middleware('auth')->group(function () {
 
 // Registered after the auth group so `posts/create` is not captured by `posts/{post}`.
 Route::resource('posts', PostController::class)->only(['index', 'show']);
+Route::get('/posts_list', [PostController::class, 'list'])->name('posts.list');
 
 require __DIR__.'/auth.php';

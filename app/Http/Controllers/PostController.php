@@ -27,23 +27,15 @@ class PostController extends Controller
      */
     public function index(Request $request): Response
     {
-        $input = $request->query('q');
-        $search = is_string($input) ? mb_substr(Str::squish($input), 0, Post::SEARCH_MAX_LENGTH) : '';
+        return $this->renderPublishedPosts($request, 'Posts/Index');
+    }
 
-        $posts = Post::query()
-            ->where('is_published', true)
-            ->when($search !== '', fn (Builder $query) => $query->search($search))
-            ->with(['user:id,name', 'attachments'])
-            ->latest()
-            ->latest('id')
-            ->paginate(10)
-            ->withQueryString()
-            ->through(fn (Post $post) => $post->append('excerpt')->makeHidden('content'));
-
-        return Inertia::render('Posts/Index', [
-            'posts' => $posts,
-            'filters' => ['q' => $search],
-        ]);
+    /**
+     * Display the same posts as index() as a compact list (thumbnail, title, author, date, views, likes).
+     */
+    public function list(Request $request): Response
+    {
+        return $this->renderPublishedPosts($request, 'Posts/List');
     }
 
     /**
@@ -79,6 +71,9 @@ class PostController extends Controller
     public function show(Request $request, Post $post): Response
     {
         Gate::authorize('view', $post);
+
+        // Counting a view is not an edit, so leave updated_at alone.
+        Post::withoutTimestamps(fn () => $post->incrementQuietly('views'));
 
         $post->load(['user:id,name', 'attachments'])->loadReactionSummary($request->user());
 
@@ -150,6 +145,31 @@ class PostController extends Controller
         });
 
         return Redirect::route('posts.index');
+    }
+
+    /**
+     * Render a page of published posts, newest first, optionally filtered by a search (?q=).
+     */
+    private function renderPublishedPosts(Request $request, string $component): Response
+    {
+        $input = $request->query('q');
+        $search = is_string($input) ? mb_substr(Str::squish($input), 0, Post::SEARCH_MAX_LENGTH) : '';
+
+        $posts = Post::query()
+            ->where('is_published', true)
+            ->when($search !== '', fn (Builder $query) => $query->search($search))
+            ->with(['user:id,name', 'attachments'])
+            ->withReactionSummary($request->user())
+            ->latest()
+            ->latest('id')
+            ->paginate(10)
+            ->withQueryString()
+            ->through(fn (Post $post) => $post->append('excerpt')->makeHidden('content'));
+
+        return Inertia::render($component, [
+            'posts' => $posts,
+            'filters' => ['q' => $search],
+        ]);
     }
 
     /**

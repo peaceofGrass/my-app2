@@ -3,6 +3,7 @@
 use App\Models\Attachment;
 use App\Models\Comment;
 use App\Models\Post;
+use App\Models\Reaction;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -35,6 +36,59 @@ test('index is paginated', function () {
             ->where('posts.current_page', 2)
             ->where('posts.total', 12)
         );
+});
+
+test('list shows published posts newest first with views and like counts', function () {
+    $older = Post::factory()->published()->has(Attachment::factory(), 'attachments')->create(['created_at' => now()->subDay(), 'views' => 7]);
+    $newer = Post::factory()->published()->create();
+    Post::factory()->draft()->create();
+    Reaction::factory(2)->for($older, 'reactable')->create();
+    Reaction::factory()->dislike()->for($older, 'reactable')->create();
+
+    $this->get('/posts_list')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Posts/List')
+            ->has('posts.data', 2)
+            ->where('posts.data.0.id', $newer->id)
+            ->where('posts.data.0.likes_count', 0)
+            ->where('posts.data.1.id', $older->id)
+            ->where('posts.data.1.views', 7)
+            ->where('posts.data.1.likes_count', 2)
+            ->has('posts.data.1.attachments', 1)
+            ->has('posts.data.0.user', fn (Assert $user) => $user->hasAll(['id', 'name'])->missing('email'))
+        );
+});
+
+test('list is paginated and searchable', function () {
+    Post::factory(12)->published()->create(['title' => 'Laravel tips']);
+    Post::factory()->published()->create(['title' => 'Vue notes']);
+
+    $this->get('/posts_list?page=2')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('posts.data', 3)
+            ->where('posts.current_page', 2)
+        );
+
+    $this->get('/posts_list?q=Vue')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('posts.data', 1)
+            ->where('filters.q', 'Vue')
+        );
+});
+
+test('showing a post increments its view count without touching updated_at', function () {
+    $post = Post::factory()->published()->create(['updated_at' => now()->subWeek()]);
+    $updatedAt = $post->updated_at;
+
+    $this->get("/posts/{$post->id}")->assertOk()->assertInertia(fn (Assert $page) => $page->where('post.views', 1));
+    $this->get("/posts/{$post->id}")->assertOk();
+
+    $post->refresh();
+    expect($post->views)->toBe(2)
+        ->and($post->updated_at->equalTo($updatedAt))->toBeTrue();
 });
 
 test('show returns the post with a nested comment tree', function () {
