@@ -3,10 +3,22 @@ import ApplicationLogo from '@/Components/ApplicationLogo.vue';
 import SearchBox from '@/Components/SearchBox.vue';
 import UserMenu from '@/Components/UserMenu.vue';
 import { Link } from '@inertiajs/vue3';
+
+defineProps({
+    // 'meadow' (patterned lawn) for browsing; 'paper' (plain magazine paper) for reading.
+    background: {
+        type: String,
+        default: 'meadow',
+        validator: (value) => ['meadow', 'paper'].includes(value),
+    },
+});
 </script>
 
 <template>
-    <div class="meadow-bg min-h-screen">
+    <div
+        class="min-h-screen"
+        :class="background === 'paper' ? 'paper-bg' : 'meadow-bg'"
+    >
         <nav class="bg-white dark:bg-stone-800">
             <div
                 class="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8"

@@ -147,6 +147,97 @@ mark.rt-bg-purple {
 }
 
 /*
+ * Reading background: nearly white with a whisper of nature, a pale sage base, a soft
+ * leafy glow from the top and a little warm sunlight toward the bottom. Calm enough to
+ * read on, unlike the busy meadow pattern.
+ */
+.paper-bg {
+    background-color: #f8faf5;
+    background-image:
+        radial-gradient(
+            ellipse 80% 45% at 15% 0%,
+            rgb(176 211 154 / 0.22),
+            transparent 70%
+        ),
+        radial-gradient(
+            ellipse 70% 40% at 90% 100%,
+            rgb(244 210 122 / 0.12),
+            transparent 70%
+        );
+}
+@media (prefers-color-scheme: dark) {
+    .paper-bg {
+        background-color: #1a1d18;
+        background-image:
+            radial-gradient(
+                ellipse 80% 45% at 15% 0%,
+                rgb(106 159 82 / 0.1),
+                transparent 70%
+            ),
+            radial-gradient(
+                ellipse 70% 40% at 90% 100%,
+                rgb(233 185 73 / 0.05),
+                transparent 70%
+            );
+    }
+}
+
+/*
+ * On wide screens, where the reading column leaves empty margins, a small meadow scene
+ * (trees, a mailbox, grass and wildflowers, drawn from the same motifs as the meadow
+ * background) sits faintly in each bottom corner of the window. Fixed to the viewport so
+ * it stays put while the article scrolls over it.
+ */
+@media (min-width: 1280px) {
+    .paper-bg {
+        --corner-left: url('../images/reading-corner-left-light.svg');
+        --corner-right: url('../images/reading-corner-right-light.svg');
+        background-image:
+            var(--corner-left), var(--corner-right),
+            radial-gradient(
+                ellipse 80% 45% at 15% 0%,
+                rgb(176 211 154 / 0.22),
+                transparent 70%
+            ),
+            radial-gradient(
+                ellipse 70% 40% at 90% 100%,
+                rgb(244 210 122 / 0.12),
+                transparent 70%
+            );
+        background-repeat: no-repeat;
+        background-position:
+            left bottom,
+            right bottom,
+            0 0,
+            0 0;
+        background-size:
+            min(300px, calc((100vw - 56rem) / 2)) auto,
+            min(300px, calc((100vw - 56rem) / 2)) auto,
+            auto,
+            auto;
+        background-attachment: fixed, fixed, scroll, scroll;
+    }
+}
+@media (min-width: 1280px) and (prefers-color-scheme: dark) {
+    .paper-bg {
+        --corner-left: url('../images/reading-corner-left-dark.svg');
+        --corner-right: url('../images/reading-corner-right-dark.svg');
+        background-image:
+            var(--corner-left), var(--corner-right),
+            radial-gradient(
+                ellipse 80% 45% at 15% 0%,
+                rgb(106 159 82 / 0.1),
+                transparent 70%
+            ),
+            radial-gradient(
+                ellipse 70% 40% at 90% 100%,
+                rgb(233 185 73 / 0.05),
+                transparent 70%
+            );
+    }
+}
+
+/*
  * Meadow buttons: white with a soft mailbox-red outline (the red of the mailboxes in the
  * meadow background); on hover the fill takes the outline color. `.btn-meadow` is the
  * primary action, `.btn-meadow-soft` a lighter secondary.
